@@ -988,9 +988,7 @@
         goals: [
           { id: 'goal_exemplo_1', name: 'Reserva de Emergência', target: 10000, saved: 1500, deadline: '', history: [{ id: 'h_init', amount: 1500, date: '2026-01-01', note: 'Saldo inicial' }] }
         ],
-        lastBackupAt: null,
-        backupBannerDismissed: false,
-        backupDistinctKeys: []
+        lastBackupAt: null
       };
     }
 
@@ -1097,9 +1095,7 @@
         autoLearnRules: base.autoLearnRules !== undefined ? Boolean(base.autoLearnRules) : true,
         weeklyBannerDismissedDate: base.weeklyBannerDismissedDate || null,
         goals,
-        lastBackupAt: base.lastBackupAt || null,
-        backupBannerDismissed: Boolean(base.backupBannerDismissed),
-        backupDistinctKeys: Array.isArray(base.backupDistinctKeys) ? base.backupDistinctKeys.map(String).slice(0, 50) : []
+        lastBackupAt: base.lastBackupAt || null
       };
     }
 
@@ -1123,87 +1119,20 @@
     let lastDeletedExpense = null;
     let ledgerFilter = 'all'; // 'all' | 'expense' | 'entry'
 
-
-    const BACKUP_DISTINCT_THRESHOLD = 10;
-
-    function getStateChangeSignature(prevState, nextState) {
-      try {
-        const pick = (s) => ({
-          categories: s.categories,
-          defaultLimits: s.defaultLimits,
-          monthLimits: s.monthLimits,
-          expenses: s.expenses,
-          entries: s.entries,
-          recurringExpenses: s.recurringExpenses,
-          walletBalance: s.walletBalance,
-          quickTemplates: s.quickTemplates,
-          categoryRules: s.categoryRules,
-          autoLearnRules: s.autoLearnRules,
-          goals: s.goals
-        });
-        const a = JSON.stringify(pick(prevState));
-        const b = JSON.stringify(pick(nextState));
-        if (a === b) return null;
-        // Assinatura compacta baseada em diffs de contagens/somas/ids/valores
-        const sumArr = (arr, fn) => (arr || []).reduce((acc, x) => acc + (fn(x) || 0), 0);
-        const sigObj = {
-          eCount: (nextState.expenses || []).length,
-          eSum: Math.round(sumArr(nextState.expenses, x => x.value) * 100),
-          enCount: (nextState.entries || []).length,
-          enSum: Math.round(sumArr(nextState.entries, x => x.value) * 100),
-          rCount: (nextState.recurringExpenses || []).length,
-          w: Math.round(Number(nextState.walletBalance || 0) * 100),
-          gCount: (nextState.goals || []).length,
-          gSum: Math.round(sumArr(nextState.goals, x => x.saved) * 100),
-          cCount: (nextState.categories || []).length,
-          rulesCount: (nextState.categoryRules || []).length,
-          tplCount: (nextState.quickTemplates || []).length,
-          limitsHash: JSON.stringify({ d: nextState.defaultLimits, m: nextState.monthLimits }).length,
-          // Inclui hash simples do diff exato para diferenciar edições distintas
-          diffLen: Math.abs(a.length - b.length)
-        };
-        let h = 2166136261;
-        const sample = b.length > 4000 ? (a.slice(-1500) + '|' + b.slice(-1500)) : (a + '|' + b);
-        for (let i = 0; i < sample.length; i++) {
-          h ^= sample.charCodeAt(i);
-          h = Math.imul(h, 16777619);
-        }
-        return JSON.stringify(sigObj) + ':' + (h >>> 0).toString(16);
-      } catch {
-        return 'chg_' + Date.now();
-      }
-    }
-
-    let lastSavedSnapshot = null;
-    function ensureSnapshot() {
-      if (lastSavedSnapshot === null) {
-        try {
-          lastSavedSnapshot = JSON.parse(JSON.stringify(state));
-        } catch {
-          lastSavedSnapshot = null;
-        }
-      }
-    }
+    let lastRecordedStateFingerprint = null;
 
     function persistState(incrementBackupCounter) {
       try {
+        const currentFp = computeStateFingerprint(state);
         if (incrementBackupCounter) {
-          ensureSnapshot();
-          const sig = lastSavedSnapshot ? getStateChangeSignature(lastSavedSnapshot, state) : ('chg_' + Date.now());
-          if (sig) {
-            const seen = Array.isArray(state.backupDistinctKeys) ? [...state.backupDistinctKeys] : [];
-            if (!seen.includes(sig)) {
-              seen.push(sig);
-              state.backupDistinctKeys = seen;
-              state.changesSinceBackup = seen.length;
-              if (state.backupBannerDismissed && seen.length >= BACKUP_DISTINCT_THRESHOLD) {
-                state.backupBannerDismissed = false;
-              }
-            }
+          if (lastRecordedStateFingerprint === null) {
+            lastRecordedStateFingerprint = currentFp;
+          } else if (currentFp !== lastRecordedStateFingerprint) {
+            state.changesSinceBackup = Number(state.changesSinceBackup || 0) + 1;
+            lastRecordedStateFingerprint = currentFp;
           }
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        try { lastSavedSnapshot = JSON.parse(JSON.stringify(state)); } catch {}
         renderBackupBanner();
       } catch (err) {
         showToast('Não foi possível salvar no navegador.', true);
@@ -2708,24 +2637,38 @@
       showToast('Recorrente removido.');
     }
 
+    function computeStateFingerprint(obj) {
+      const snapshot = {
+        categories: obj.categories,
+        defaultLimits: obj.defaultLimits,
+        monthLimits: obj.monthLimits,
+        expenses: obj.expenses,
+        entries: obj.entries,
+        recurringExpenses: obj.recurringExpenses,
+        walletBalance: obj.walletBalance,
+        quickTemplates: obj.quickTemplates,
+        categoryRules: obj.categoryRules,
+        autoLearnRules: obj.autoLearnRules,
+        goals: obj.goals
+      };
+      return JSON.stringify(snapshot);
+    }
+
     function renderBackupBanner() {
       const banner = document.getElementById('backupReminderBanner');
       const text = document.getElementById('backupReminderText');
       const meta = document.getElementById('backupMetaText');
       const dot = document.getElementById('backupHealthDot');
       if (!banner || !text || !meta || !dot) return;
-      const distinctCount = Array.isArray(state.backupDistinctKeys) ? state.backupDistinctKeys.length : 0;
-      const changes = distinctCount > 0 ? distinctCount : Number(state.changesSinceBackup || 0);
-      if (state.backupBannerDismissed && changes < BACKUP_DISTINCT_THRESHOLD) {
-        banner.classList.add('hidden');
-        return;
-      }
-      banner.classList.remove('hidden');
+      const changes = Number(state.changesSinceBackup || 0);
+      const shouldHide = Boolean(state.lastBackupAt) && changes < 10;
+      banner.classList.toggle('hidden', shouldHide);
+      if (shouldHide) return;
+
       if (!state.lastBackupAt) {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
         text.textContent = 'Backup pendente: nenhum JSON exportado ainda.';
-        meta.textContent = `${changes} alteração(ões) diferente(s) desde o início.`;
-        if (typeof applyAccentSync === 'function') applyAccentSync();
+        meta.textContent = `${changes} alteração(ões) desde o início.`;
         return;
       }
       const dt = new Date(state.lastBackupAt);
@@ -2735,12 +2678,12 @@
         dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
         text.textContent = days >= 14
           ? `Atenção: último backup há ${days} dias.`
-          : `Atenção: ${changes} alterações diferentes sem backup recente.`;
+          : `Atenção: ${changes} alterações sem backup recente.`;
       } else {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0';
         text.textContent = 'Saúde do backup: em dia.';
       }
-      meta.textContent = `Último JSON: ${dateStr} • ${changes} alteração(ões) diferente(s) após o backup.`;
+      meta.textContent = `Último JSON: ${dateStr} • ${changes} alteração(ões) após o backup.`;
       if (typeof applyAccentSync === 'function') applyAccentSync();
     }
 
@@ -2754,9 +2697,9 @@
       URL.revokeObjectURL(url);
       state.lastBackupAt = new Date().toISOString();
       state.changesSinceBackup = 0;
-      state.backupDistinctKeys = [];
-      state.backupBannerDismissed = true;
-      try { lastSavedSnapshot = JSON.parse(JSON.stringify(state)); } catch {}
+      lastRecordedStateFingerprint = computeStateFingerprint(state);
+      const banner = document.getElementById('backupReminderBanner');
+      if (banner) banner.classList.add('hidden');
       saveStateWithoutBackupIncrement();
       renderBackupBanner();
       showToast('Backup JSON baixado!');
@@ -2771,7 +2714,9 @@
             throw new Error('Formato inválido');
           }
           state = normalizeState(parsed);
-          saveState();
+          state.changesSinceBackup = 0;
+          lastRecordedStateFingerprint = computeStateFingerprint(state);
+          saveStateWithoutBackupIncrement();
           renderDashboard();
           renderLimitsTab();
           renderGoalsTab();
@@ -3733,6 +3678,7 @@
       applyCustomization(false);
 
       // Renderização inicial
+      lastRecordedStateFingerprint = computeStateFingerprint(state);
       renderDashboard();
       checkWeeklyReviewBanner();
       syncInstallmentsUI();

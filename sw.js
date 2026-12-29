@@ -1,4 +1,4 @@
-const CACHE_NAME = 'extrato-financeiro-v4-4-3-backup';
+const CACHE_NAME = 'extrato-financeiro-v4-4-0';
 const ASSETS = [
   './',
   './index.html',
