@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Extrato Financeiro</title>
-  <meta id="metaThemeColor" name="theme-color" content="#020617" />
+  <meta id="metaThemeColorLight" name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta id="metaThemeColorDark" name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -32,6 +33,16 @@
     };
   </script>
   <style>
+
+    :root {
+      --app-accent: #f97316;
+      --app-accent-soft: rgba(249, 115, 22, 0.14);
+    }
+    .custom-accent-active {
+      background-color: var(--app-accent) !important;
+      color: #ffffff !important;
+    }
+
     /* Barra de rolagem discreta */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -141,7 +152,7 @@
     </div>
 
     <!-- Navegação por Abas -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto pb-2">
+    <div id="mainNavTabs" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto pb-2">
       <button type="button" data-tab="dashboard" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition bg-slate-900 text-white dark:bg-orange-500 dark:text-slate-950">
         Geral
       </button>
@@ -157,13 +168,51 @@
     </div>
   </header>
 
+  <!-- Lembrete de Revisão Semanal (Sábado às 15h) -->
+  <div id="weeklyReviewBanner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="rounded-2xl px-4 py-3 bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-lg" aria-hidden="true">📅</span>
+        <div>
+          <p class="text-sm font-bold leading-tight">Hora da Revisão Semanal (Sábado, 15h)</p>
+          <p class="text-xs text-white/90">Confira seus gastos dos últimos 7 dias, projeção de fim de mês e alertas da próxima semana.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <button type="button" onclick="openWeeklyReview()" class="px-3.5 py-1.5 rounded-xl bg-white text-orange-700 hover:bg-orange-50 text-xs font-bold transition shadow-sm">
+          Ver Revisão Semanal
+        </button>
+        <button type="button" onclick="dismissWeeklyBanner()" class="px-2.5 py-1.5 rounded-xl bg-black/15 hover:bg-black/25 text-white text-xs font-semibold transition" title="Dispensar por hoje">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Conteúdo Principal -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- ABA 1: VISÃO GERAL & GASTOS -->
-    <section id="tab-dashboard" class="tab-content space-y-6 fade-in">
+    <section id="tab-dashboard" class="tab-content flex flex-col gap-6 fade-in">
+      <!-- Faixa de Lançamento Rápido via Texto (Parser Natural) -->
+      <div id="sec-quick-cmd" class="i10-card p-3.5 sm:p-4">
+        <form id="quickCommandForm" class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <div class="flex-1 relative">
+            <input id="quickCommandInput" type="text" autocomplete="off"
+              placeholder='Lançamento rápido: ex. "45 almoço pix", "120 uber credito 3x", "+500 freela"'
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap">
+            Lançar Rápido
+          </button>
+        </form>
+        <p id="quickCommandPreview" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          Dica: digite <strong>valor + descrição</strong> e opcionalmente <em>pix, crédito, débito, dinheiro, vale, transferência</em> ou <em>3x</em>. Use <strong>+</strong> para entrada.
+        </p>
+      </div>
+
       <!-- Faixa estilo Investidor 10 (Indicadores Rápidos do Mês) -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div id="sec-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="i10-card p-3.5 flex flex-col justify-between">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Taxa de Sobra</span>
           <div class="flex items-baseline justify-between mt-1.5">
@@ -195,7 +244,7 @@
       </div>
 
       <!-- Visor Principal (Teto Global, Total Gasto, Saldo Disponível) -->
-      <div class="i10-card p-5 sm:p-6">
+      <div id="sec-visor" class="i10-card p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
             <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Visor do Mês</h2>
@@ -293,7 +342,7 @@
       </div>
 
       <!-- Rápidos / Templates de Gasto (1 toque) -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
+      <div id="sec-templates" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-bold">Lançamentos Rápidos (1 toque)</h2>
@@ -313,7 +362,7 @@
       </div>
 
       <!-- Formulário para Adicionar / Editar Gasto ou Entrada Dia a Dia -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <div id="sec-form" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 id="expenseFormTitle" class="text-base font-bold">Adicionar / Editar Gasto ou Entrada</h2>
           <div class="flex items-center gap-3">
@@ -371,6 +420,15 @@
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
           </div>
 
+          <div id="expInstallmentsWrap" class="hidden sm:col-span-2 lg:col-span-2">
+            <label for="expInstallments" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Parcelas (Crédito)</label>
+            <div class="flex items-center gap-2">
+              <input id="expInstallments" type="number" min="1" max="24" step="1" value="1"
+                class="w-24 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              <span id="expInstallmentsPreview" class="text-[11px] text-slate-500 dark:text-slate-400">À vista (1x)</span>
+            </div>
+          </div>
+
           <div class="sm:col-span-2 lg:col-span-6 pt-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <label id="expRecurringWrap" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
               <input id="expRecurring" type="checkbox" class="rounded text-orange-600 focus:ring-orange-500" />
@@ -388,7 +446,7 @@
       </div>
 
       <!-- Tabela / Lista de Lançamentos do Mês (logo após Editar Gasto) -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <div id="sec-ledger" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Lançamentos do Mês</h2>
@@ -432,7 +490,7 @@
       </div>
 
       <!-- Gastos Recorrentes / Fixos -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <div id="sec-recurring" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
           <div>
             <h2 class="text-base font-bold">Gastos Recorrentes (Fixos)</h2>
@@ -447,8 +505,8 @@
     </section>
 
     <!-- ABA 2: RESUMO DO MÊS (Gráfico Pizza + % por Categoria + Comparativo 12 Meses) -->
-    <section id="tab-summary" class="tab-content hidden space-y-6 fade-in">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <section id="tab-summary" class="tab-content hidden flex flex-col gap-6 fade-in">
+      <div id="blk-charts-pie" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Gráfico em Pizza -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col">
           <div class="flex items-center justify-between mb-1">
@@ -479,8 +537,64 @@
         </div>
       </div>
 
+      <!-- Revisão Semanal & Projeção de Fim de Mês -->
+      <div id="weeklyReviewSection" data-summary-block="blk-weekly" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Revisão Semanal & Projeção</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Resumo dos últimos 7 dias, comparação com meses anteriores e alertas para a próxima semana.</p>
+          </div>
+          <span class="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">
+            Lembrete: Sábado às 15h
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Últimos 7 dias</p>
+            <p id="wrLast7Total" class="text-xl font-extrabold tabular-nums mt-1">R$ 0,00</p>
+            <p id="wrLast7Diff" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">vs semana anterior</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Projeção Fim do Mês</p>
+            <p id="wrMonthProj" class="text-xl font-extrabold tabular-nums mt-1">R$ 0,00</p>
+            <p id="wrMonthProjStatus" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">—</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vs Mês Anterior</p>
+            <p id="wrPrevMonthComp" class="text-xl font-extrabold tabular-nums mt-1">0%</p>
+            <p id="wrPrevMonthVal" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Anterior: R$ 0,00</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média (3 Meses)</p>
+            <p id="wrAvg3Months" class="text-xl font-extrabold tabular-nums mt-1">R$ 0,00</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Base de comparação</p>
+          </div>
+        </div>
+
+        <div id="wrAlertsContainer" class="space-y-2">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Visão de Faturas e Parcelas Futuras (Crédito) -->
+      <div id="blk-future" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold">Faturas & Parcelas Futuras (Crédito)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Acompanhe o valor já comprometido no cartão de crédito nos próximos meses.</p>
+          </div>
+          <span id="futureCreditTotalBadge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
+            Total futuro: R$ 0,00
+          </span>
+        </div>
+        <div id="futureInvoicesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
       <!-- Gráfico de Colunas: Comparativo de 1 Ano (12 meses) no final da página -->
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <div id="blk-yearly" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
             <h2 class="text-base font-bold">Comparativo Mensal (12 Meses)</h2>
@@ -508,6 +622,12 @@
         </button>
         <button type="button" data-settings-tab="categorias" class="settings-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
           Editar Categorias
+        </button>
+        <button type="button" data-settings-tab="regras" class="settings-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Regras / Autocategoria
+        </button>
+        <button type="button" data-settings-tab="personalizacao" class="settings-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Personalização
         </button>
       </div>
 
@@ -585,6 +705,98 @@
           </div>
 
           <div id="manageCategoriesList" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- Sub-aba 3: Regras de Autocategorização -->
+      <div id="settings-panel-regras" class="settings-panel hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold">Motor de Autocategorização</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cadastre palavras-chave para preencher a categoria automaticamente ao lançar um gasto.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl cursor-pointer">
+              <input id="autoLearnRulesCheck" type="checkbox" class="rounded text-orange-600 focus:ring-orange-500" />
+              Aprender palavras novas automaticamente
+            </label>
+          </div>
+
+          <form id="addRuleForm" class="flex flex-col sm:flex-row gap-3">
+            <input id="newRuleKeyword" type="text" required placeholder="Palavra-chave (ex: uber, ifood, panobianco...)"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            <select id="newRuleCategory" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></select>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-orange-500 text-white dark:text-slate-950 text-sm font-semibold hover:opacity-90 transition">
+              + Adicionar Regra
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+          <h2 class="text-base font-bold mb-1">Banco de Palavras-Chave</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Regras manuais e aprendidas automaticamente pelo sistema.</p>
+          <div id="rulesListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-aba 4: Personalização -->
+      <div id="settings-panel-personalizacao" class="settings-panel hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold">Personalização Visual & Layout</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Escolha layouts prontos (claro ou escuro), cor de destaque e organize seções, abas e gráficos.</p>
+            </div>
+            <button type="button" id="resetCustomizationBtn" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition self-start sm:self-auto">
+              Restaurar padrão
+            </button>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Layouts Prontos (Escuro & Claro)</h3>
+            <div id="presetsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold">Cor Principal (Ícones, Textos & Gráficos)</p>
+                <p id="accentSyncStatus" class="text-[11px] text-slate-500 dark:text-slate-400">Sincronizada com abas, ícones e Chart.js</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="color" id="customAccentColor" value="#f97316" class="w-11 h-10 p-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 cursor-pointer" />
+                <span id="customAccentHex" class="text-xs font-mono font-bold">#f97316</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold">Modo de Tema</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Alterna superfícies claras e escuras</p>
+              </div>
+              <div class="inline-flex rounded-xl bg-white dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-700">
+                <button type="button" id="presetLightBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold">Claro</button>
+                <button type="button" id="presetDarkBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold">Escuro</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Ordem das Abas de Navegação</h3>
+            <div id="tabsOrderList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Seções da Aba Geral (Ordem & Visibilidade)</h3>
+            <div id="dashboardSectionsList" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Blocos & Gráficos do Resumo do Mês</h3>
+            <div id="summaryBlocksList" class="space-y-2"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -754,6 +966,25 @@
           { id: 'tpl_cafe', name: 'Café', value: 8.00, type: 'Pix', categoryId: 'cat_alimentacao' },
           { id: 'tpl_shake', name: 'Shake', value: 18.00, type: 'Pix', categoryId: 'cat_alimentacao' }
         ],
+        categoryRules: [
+          { id: 'rule_1', keyword: 'mercado', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_2', keyword: 'ifood', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_3', keyword: 'restaurante', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_4', keyword: 'almoço', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_5', keyword: 'almoco', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_6', keyword: 'jantar', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_7', keyword: 'café', categoryId: 'cat_alimentacao', auto: false },
+          { id: 'rule_8', keyword: 'uber', categoryId: 'cat_transporte', auto: false },
+          { id: 'rule_9', keyword: '99', categoryId: 'cat_transporte', auto: false },
+          { id: 'rule_10', keyword: 'metrô', categoryId: 'cat_transporte', auto: false },
+          { id: 'rule_11', keyword: 'passagem', categoryId: 'cat_transporte', auto: false },
+          { id: 'rule_12', keyword: 'curso', categoryId: 'cat_estudos', auto: false },
+          { id: 'rule_13', keyword: 'livro', categoryId: 'cat_estudos', auto: false },
+          { id: 'rule_14', keyword: 'cinema', categoryId: 'cat_social', auto: false },
+          { id: 'rule_15', keyword: 'shopping', categoryId: 'cat_compras', auto: false }
+        ],
+        autoLearnRules: true,
+        weeklyBannerDismissedDate: null,
         goals: [
           { id: 'goal_exemplo_1', name: 'Reserva de Emergência', target: 10000, saved: 1500, deadline: '', history: [{ id: 'h_init', amount: 1500, date: '2026-01-01', note: 'Saldo inicial' }] }
         ],
@@ -860,6 +1091,9 @@
         walletBalance: Number(base.walletBalance ?? 0) || 0,
         changesSinceBackup: Number(base.changesSinceBackup ?? 0) || 0,
         quickTemplates,
+        categoryRules: Array.isArray(base.categoryRules) ? base.categoryRules : def.categoryRules,
+        autoLearnRules: base.autoLearnRules !== undefined ? Boolean(base.autoLearnRules) : true,
+        weeklyBannerDismissedDate: base.weeklyBannerDismissedDate || null,
         goals,
         lastBackupAt: base.lastBackupAt || null
       };
@@ -1039,6 +1273,7 @@
         isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white dark:bg-orange-500 dark:text-slate-950'
       }`;
       toast.classList.remove('hidden');
+      applyAccentSync();
       clearTimeout(toast._timer);
       toast._timer = setTimeout(() => toast.classList.add('hidden'), allowUndo ? 5000 : 2800);
     }
@@ -1058,6 +1293,352 @@
       confirmCallback = null;
     }
 
+
+    // =========================================================
+    // NOVAS FUNÇÕES v4.4: AUTOCATEGORIA, PARCELAS, REVISÃO SEMANAL, PARSER RÁPIDO
+    // =========================================================
+    const BUILTIN_HEURISTICS = [
+      { words: ['pizza', 'lanche', 'hamburguer', 'padaria', 'padoca', 'supermercado', 'açai', 'acai', 'sorvete', 'doce', 'bebida', 'agua', 'água', 'feira', 'marmita', 'sushi', 'gyoza', 'ramen', 'burger', 'mc', 'bk', 'carrefour', 'assai', 'atacadao'], cat: 'cat_alimentacao' },
+      { words: ['onibus', 'ônibus', 'trem', 'metro', 'metrô', 'gasolina', 'etanol', 'combustivel', 'estacionamento', 'pedagio', 'pedágio', 'bilhete', 'taxi', 'táxi', 'voo', 'passagem'], cat: 'cat_transporte' },
+      { words: ['caderno', 'caneta', 'apostila', 'faculdade', 'cursinho', 'vestibular', 'inscricao', 'inscrição', 'prova', 'pdf', 'aula', 'material', 'papelaria'], cat: 'cat_estudos' },
+      { words: ['camiseta', 'roupa', 'tenis', 'tênis', 'calça', 'calca', 'amazon', 'mercadolivre', 'mercado livre', 'shopee', 'loja', 'fone', 'cabo', 'relogio', 'relógio'], cat: 'cat_compras' },
+      { words: ['bar', 'festa', 'show', 'teatro', 'ingresso', 'rolê', 'role', 'amigo', 'presente', 'aniversario', 'aniversário', 'churrasco'], cat: 'cat_social' }
+    ];
+
+    function normalizeText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .trim();
+    }
+
+    function predictCategory(description, fallbackCatId = null) {
+      const norm = normalizeText(description);
+      if (!norm) return fallbackCatId || (state.categories[0]?.id || 'cat_alimentacao');
+
+      // 1) Banco de regras do usuário (prioridade)
+      const rules = state.categoryRules || [];
+      for (const r of rules) {
+        const kw = normalizeText(r.keyword);
+        if (kw && norm.includes(kw) && state.categories.some(c => c.id === r.categoryId)) {
+          return r.categoryId;
+        }
+      }
+
+      // 2) Heurísticas embutidas do sistema
+      for (const h of BUILTIN_HEURISTICS) {
+        if (h.words.some(w => norm.includes(normalizeText(w)))) {
+          if (state.categories.some(c => c.id === h.cat)) return h.cat;
+        }
+      }
+
+      // 3) Histórico de lançamentos anteriores parecidos
+      const tokens = norm.split(/\s+/).filter(t => t.length >= 4);
+      for (const t of tokens) {
+        const match = state.expenses.find(e => normalizeText(e.name).includes(t));
+        if (match && state.categories.some(c => c.id === match.categoryId)) {
+          return match.categoryId;
+        }
+      }
+
+      return fallbackCatId || (state.categories[0]?.id || 'cat_alimentacao');
+    }
+
+    function maybeLearnRule(description, categoryId) {
+      if (!state.autoLearnRules || !description || !categoryId) return;
+      const norm = normalizeText(description);
+      const alreadyMatched = (state.categoryRules || []).some(r => norm.includes(normalizeText(r.keyword)));
+      if (alreadyMatched) return;
+
+      const words = norm.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w));
+      const candidate = words[0];
+      if (!candidate) return;
+      const exists = (state.categoryRules || []).some(r => normalizeText(r.keyword) === candidate);
+      if (exists) return;
+
+      state.categoryRules = state.categoryRules || [];
+      state.categoryRules.push({
+        id: 'rule_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        keyword: candidate,
+        categoryId,
+        auto: true
+      });
+    }
+
+    function renderRulesTab() {
+      const sel = document.getElementById('newRuleCategory');
+      const grid = document.getElementById('rulesListGrid');
+      const autoCheck = document.getElementById('autoLearnRulesCheck');
+      if (autoCheck) autoCheck.checked = !!state.autoLearnRules;
+      if (sel) {
+        sel.innerHTML = state.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+      }
+      if (!grid) return;
+      const rules = state.categoryRules || [];
+      if (rules.length === 0) {
+        grid.innerHTML = '<p class="text-xs text-slate-400 col-span-full">Nenhuma regra cadastrada.</p>';
+        return;
+      }
+      grid.innerHTML = rules.map(r => {
+        const cat = state.categories.find(c => c.id === r.categoryId) || { name: 'Outros', color: '#94a3b8' };
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">${escapeHTML(r.keyword)}</p>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="w-2 h-2 rounded-full" style="background:${escapeHTML(cat.color)}"></span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(cat.name)}</span>
+                ${r.auto ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">Auto</span>' : ''}
+              </div>
+            </div>
+            <button type="button" onclick="deleteCategoryRule('${r.id}')" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold" title="Remover regra">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteCategoryRule(ruleId) {
+      state.categoryRules = (state.categoryRules || []).filter(r => r.id !== ruleId);
+      saveState();
+      renderRulesTab();
+      showToast('Regra removida.');
+    }
+
+    function addMonthsToDateISO(dateStr, addMonths) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const target = new Date(y, (m - 1) + addMonths, 1);
+      const maxDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+      const finalDay = Math.min(d || 1, maxDay);
+      const ym = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`;
+      return `${ym}-${String(finalDay).padStart(2, '0')}`;
+    }
+
+    function syncInstallmentsUI() {
+      const typeEl = document.getElementById('expType');
+      const wrap = document.getElementById('expInstallmentsWrap');
+      const isEntry = document.getElementById('expKindEntry')?.checked;
+      const isEditing = !!document.getElementById('editingExpenseId')?.value;
+      const show = !isEntry && !isEditing && typeEl && typeEl.value === 'Crédito';
+      if (wrap) wrap.classList.toggle('hidden', !show);
+      updateInstallmentsPreview();
+    }
+
+    function updateInstallmentsPreview() {
+      const preview = document.getElementById('expInstallmentsPreview');
+      if (!preview) return;
+      const count = Math.max(1, Math.min(24, parseInt(document.getElementById('expInstallments')?.value || '1', 10) || 1));
+      const val = parseFloat(document.getElementById('expValue')?.value || '0') || 0;
+      if (count <= 1) {
+        preview.textContent = 'À vista (1x)';
+      } else if (val > 0) {
+        preview.textContent = `${count}x de ${formatBRL(val / count)}`;
+      } else {
+        preview.textContent = `Será dividido em ${count} parcelas mensais`;
+      }
+    }
+
+    function renderFutureInvoices() {
+      const container = document.getElementById('futureInvoicesList');
+      const badge = document.getElementById('futureCreditTotalBadge');
+      if (!container || !badge) return;
+      const now = new Date();
+      const currentKey = getMonthKey(now.getFullYear(), now.getMonth());
+      const byMonth = {};
+      let totalFuture = 0;
+
+      state.expenses.forEach(e => {
+        if (e.type !== 'Crédito' || !e.date) return;
+        const mKey = e.date.slice(0, 7);
+        if (mKey <= currentKey) return;
+        if (!byMonth[mKey]) byMonth[mKey] = { sum: 0, count: 0 };
+        byMonth[mKey].sum += Number(e.value || 0);
+        byMonth[mKey].count += 1;
+        totalFuture += Number(e.value || 0);
+      });
+
+      badge.textContent = `Total futuro: ${formatBRL(totalFuture)}`;
+      const keys = Object.keys(byMonth).sort();
+      if (keys.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 col-span-full">Nenhuma parcela futura de cartão de crédito lançada.</p>';
+        return;
+      }
+
+      container.innerHTML = keys.map(k => {
+        const [y, m] = k.split('-').map(Number);
+        const label = getMonthLabel(y, m - 1);
+        const info = byMonth[k];
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold capitalize">${label}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">${info.count} ${info.count === 1 ? 'lançamento' : 'lançamentos'}</p>
+            </div>
+            <p class="text-sm font-extrabold tabular-nums text-orange-600 dark:text-orange-400">${formatBRL(info.sum)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function checkWeeklyReviewBanner() {
+      const banner = document.getElementById('weeklyReviewBanner');
+      if (!banner) return;
+      const now = new Date();
+      const todayISO = getTodayISO();
+      // Todo Sábado (6) a partir das 15h
+      const isSaturday15h = (now.getDay() === 6 && now.getHours() >= 15);
+      const dismissedToday = (state.weeklyBannerDismissedDate === todayISO);
+      banner.classList.toggle('hidden', !(isSaturday15h && !dismissedToday));
+    }
+
+    function openWeeklyReview() {
+      switchTab('summary');
+      setTimeout(() => {
+        document.getElementById('weeklyReviewSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+
+    function dismissWeeklyBanner() {
+      state.weeklyBannerDismissedDate = getTodayISO();
+      saveStateWithoutBackupIncrement();
+      checkWeeklyReviewBanner();
+    }
+
+    function renderWeeklyReview() {
+      const last7El = document.getElementById('wrLast7Total');
+      if (!last7El) return;
+
+      const now = new Date();
+      const msDay = 86400000;
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      let last7Sum = 0;
+      let prev7Sum = 0;
+
+      state.expenses.forEach(e => {
+        if (!e.date) return;
+        const [y, m, d] = e.date.split('-').map(Number);
+        const t = new Date(y, m - 1, d).getTime();
+        const diffDays = (todayMid - t) / msDay;
+        if (diffDays >= 0 && diffDays < 7) last7Sum += Number(e.value || 0);
+        else if (diffDays >= 7 && diffDays < 14) prev7Sum += Number(e.value || 0);
+      });
+
+      last7El.textContent = formatBRL(last7Sum);
+      const diffPct = prev7Sum > 0 ? (((last7Sum - prev7Sum) / prev7Sum) * 100).toFixed(0) : null;
+      const diffEl = document.getElementById('wrLast7Diff');
+      if (diffEl) {
+        diffEl.textContent = diffPct !== null
+          ? `${Number(diffPct) > 0 ? '+' : ''}${diffPct}% vs semana ant. (${formatBRL(prev7Sum)})`
+          : `Semana anterior: ${formatBRL(prev7Sum)}`;
+      }
+
+      const monthKey = getMonthKey(currentYear, currentMonth);
+      const limits = getLimitsForMonth(monthKey);
+      const monthExp = getMonthExpenses(monthKey);
+      const monthSpent = monthExp.reduce((s, e) => s + Number(e.value || 0), 0);
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const isCur = (currentYear === now.getFullYear() && currentMonth === now.getMonth());
+      const elapsed = isCur ? Math.max(now.getDate(), 1) : daysInMonth;
+      const proj = (monthSpent / elapsed) * daysInMonth;
+
+      document.getElementById('wrMonthProj').textContent = formatBRL(proj);
+      const projStatus = document.getElementById('wrMonthProjStatus');
+      const maxGlobal = limits.global + getCarryoverFromPrevMonth(currentYear, currentMonth);
+      if (maxGlobal > 0 && proj > maxGlobal) {
+        projStatus.textContent = `${formatBRL(proj - maxGlobal)} acima do limite`;
+        projStatus.className = 'text-[11px] font-semibold text-rose-600 dark:text-rose-400 mt-0.5';
+      } else if (maxGlobal > 0) {
+        projStatus.textContent = `Dentro do limite (${formatBRL(maxGlobal - proj)} de folga)`;
+        projStatus.className = 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5';
+      } else {
+        projStatus.textContent = 'Defina um limite nas Configurações';
+        projStatus.className = 'text-[11px] text-slate-500 dark:text-slate-400 mt-0.5';
+      }
+
+      // Comparação com mês anterior e média 3 meses
+      const prevTotals = [];
+      for (let i = 1; i <= 3; i++) {
+        const d = new Date(currentYear, currentMonth - i, 1);
+        const k = getMonthKey(d.getFullYear(), d.getMonth());
+        prevTotals.push(getMonthExpenses(k).reduce((s, e) => s + Number(e.value || 0), 0));
+      }
+      const prev1 = prevTotals[0] || 0;
+      const avg3 = prevTotals.reduce((a, b) => a + b, 0) / 3;
+      const compPct = prev1 > 0 ? (((monthSpent - prev1) / prev1) * 100).toFixed(0) : '0';
+      document.getElementById('wrPrevMonthComp').textContent = `${Number(compPct) > 0 ? '+' : ''}${compPct}%`;
+      document.getElementById('wrPrevMonthVal').textContent = `Anterior: ${formatBRL(prev1)}`;
+      document.getElementById('wrAvg3Months').textContent = formatBRL(avg3);
+
+      // Alertas para a próxima semana
+      const alertsEl = document.getElementById('wrAlertsContainer');
+      const alerts = [];
+      if (maxGlobal > 0 && proj > maxGlobal) {
+        alerts.push(`⚠️ <strong>Ritmo alto:</strong> no ritmo atual, o mês fechará ${formatBRL(proj - maxGlobal)} acima do teto.`);
+      }
+      if (state.recurringExpenses.length > 0) {
+        const recSum = state.recurringExpenses.reduce((s, r) => s + Number(r.value || 0), 0);
+        alerts.push(`🔁 <strong>Fixos/Recorrentes:</strong> você tem ${state.recurringExpenses.length} gasto(s) recorrente(s) somando ${formatBRL(recSum)}.`);
+      }
+      const nextMonthD = new Date(currentYear, currentMonth + 1, 1);
+      const nextKey = getMonthKey(nextMonthD.getFullYear(), nextMonthD.getMonth());
+      const nextCredit = state.expenses
+        .filter(e => e.type === 'Crédito' && e.date && e.date.startsWith(nextKey))
+        .reduce((s, e) => s + Number(e.value || 0), 0);
+      if (nextCredit > 0) {
+        alerts.push(`💳 <strong>Próxima fatura (${getMonthLabel(nextMonthD.getFullYear(), nextMonthD.getMonth())}):</strong> ${formatBRL(nextCredit)} já comprometido em parcelas.`);
+      }
+      if (alerts.length === 0) {
+        alerts.push('✅ <strong>Tudo tranquilo:</strong> nenhum alerta crítico para os próximos dias.');
+      }
+      alertsEl.innerHTML = alerts.map(a => `
+        <div class="rounded-xl px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 text-xs text-slate-700 dark:text-slate-200">${a}</div>
+      `).join('');
+    }
+
+    function parseQuickCommand(raw) {
+      let text = String(raw || '').trim();
+      if (!text) return null;
+      const isEntry = text.startsWith('+');
+      if (isEntry || text.startsWith('-')) text = text.slice(1).trim();
+
+      // Extrair parcelas ex: 3x
+      let installments = 1;
+      text = text.replace(/(\d{1,2})x/i, (_, n) => {
+        installments = Math.max(1, Math.min(24, parseInt(n, 10) || 1));
+        return '';
+      });
+
+      // Extrair valor (primeiro número encontrado)
+      const valMatch = text.match(/(\d+(?:[.,]\d{1,2})?)/);
+      if (!valMatch) return null;
+      const value = parseFloat(valMatch[1].replace(',', '.'));
+      if (isNaN(value) || value <= 0) return null;
+      text = text.replace(valMatch[0], ' ');
+
+      // Extrair tipo de pagamento
+      let type = 'Pix';
+      const typeRules = [
+        { regex: /(credito|crédito|cartao|cartão)/i, val: 'Crédito' },
+        { regex: /(debito|débito)/i, val: 'Débito' },
+        { regex: /(dinheiro|especie|espécie)/i, val: 'Dinheiro' },
+        { regex: /(vale|vr|va|beneficio|benefício)/i, val: 'Vale' },
+        { regex: /(transferencia|transferência|ted|doc)/i, val: 'Transferência' },
+        { regex: /(pix)/i, val: 'Pix' }
+      ];
+      for (const tr of typeRules) {
+        if (tr.regex.test(text)) {
+          type = tr.val;
+          text = text.replace(tr.regex, ' ');
+          break;
+        }
+      }
+      if (installments > 1) type = 'Crédito';
+
+      const name = text.replace(/\s+/g, ' ').trim() || (isEntry ? 'Entrada rápida' : 'Gasto rápido');
+      const categoryId = isEntry ? null : predictCategory(name);
+      return { isEntry, value, name, type, installments, categoryId };
+    }
+
     // =========================================================
     // NAVEGAÇÃO DE ABAS E TEMA
     // =========================================================
@@ -1074,16 +1655,19 @@
       });
 
       if (tabName === 'summary') renderSummaryTab();
-      if (tabName === 'limits') renderLimitsTab();
+      if (tabName === 'limits') { renderLimitsTab(); renderRulesTab(); }
       if (tabName === 'goals') renderGoalsTab();
       if (tabName === 'dashboard') renderDashboard();
+      applyCustomization(false);
     }
 
     function syncStatusBarColor() {
       const isDark = document.documentElement.classList.contains('dark');
       const color = isDark ? '#020617' : '#ffffff';
-      const meta = document.getElementById('metaThemeColor');
-      if (meta) meta.setAttribute('content', color);
+      const lightMeta = document.getElementById('metaThemeColorLight');
+      const darkMeta = document.getElementById('metaThemeColorDark');
+      if (lightMeta) lightMeta.setAttribute('content', color);
+      if (darkMeta) darkMeta.setAttribute('content', color);
     }
 
     function initTheme() {
@@ -1097,7 +1681,10 @@
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      customConfig.themeMode = isDark ? 'dark' : 'light';
+      saveCustomization();
       syncStatusBarColor();
+      applyCustomization(true);
       renderDashboard();
       if (!document.getElementById('tab-summary').classList.contains('hidden')) renderSummaryTab();
     }
@@ -1292,6 +1879,8 @@
 
       renderCategoryChart(spentByCat);
       renderCategoryPercentages(spentByCat, totalSpent, limits);
+      renderWeeklyReview();
+      renderFutureInvoices();
       renderYearlyComparisonChart();
     }
 
@@ -1585,7 +2174,7 @@
               </span>
             </td>
             <td class="py-3 px-2 whitespace-nowrap text-slate-500 dark:text-slate-400 text-xs">${escapeHTML(item.type)}</td>
-            <td class="py-3 px-2 whitespace-nowrap text-right font-bold text-slate-900 dark:text-white">-${formatBRL(item.value)}</td>
+            <td class="py-3 px-2 whitespace-nowrap text-right font-bold text-rose-600 dark:text-rose-400">-${formatBRL(item.value)}</td>
             <td class="py-3 px-2 whitespace-nowrap text-right font-bold tabular-nums ${walletClass}">${formatBRL(finalWallet)}</td>
             <td class="py-3 px-2 whitespace-nowrap text-right">
               <div class="inline-flex gap-1">
@@ -1686,6 +2275,8 @@
       document.getElementById('expType').selectedIndex = 0;
       document.getElementById('expCategory').selectedIndex = 0;
       document.getElementById('expRecurring').checked = false;
+      if (document.getElementById('expInstallments')) document.getElementById('expInstallments').value = '1';
+      syncInstallmentsUI();
       document.getElementById('expenseFormTitle').textContent = 'Adicionar / Editar Gasto ou Entrada';
       document.getElementById('cancelEditBtn').classList.add('hidden');
       syncMovementKindUI();
@@ -1728,6 +2319,7 @@
       `).join('');
 
       const editGrid = document.getElementById('editCategoriesGrid');
+      if (typeof applyAccentSync === 'function') setTimeout(applyAccentSync, 0);
       if (editGrid) {
         editGrid.innerHTML = state.categories.map(cat => `
           <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
@@ -1765,6 +2357,7 @@
           btn.className = 'settings-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
         }
       });
+      applyCustomization(false);
     }
 
     function saveCategoryEdit(catId) {
@@ -2062,6 +2655,7 @@
         text.textContent = 'Saúde do backup: em dia.';
       }
       meta.textContent = `Último JSON: ${dateStr} • ${changes} alteração(ões) após o backup.`;
+      if (typeof applyAccentSync === 'function') applyAccentSync();
     }
 
     function exportJSON() {
@@ -2129,6 +2723,463 @@
       showToast('CSV do mês exportado!');
     }
 
+
+    // =========================================================
+    // PERSONALIZAÇÃO (PRESETS, CORES, ABAS, SEÇÕES E GRÁFICOS)
+    // =========================================================
+    const CUSTOM_STORAGE_KEY = 'meu_controle_financeiro_personalizacao_v1';
+
+    const LAYOUT_PRESETS = [
+      { id: 'dark_amber', name: 'Grafite Âmbar', mode: 'dark', accent: '#f97316', desc: 'Escuro clássico com laranja' },
+      { id: 'dark_ocean', name: 'Oceano Escuro', mode: 'dark', accent: '#38bdf8', desc: 'Escuro profundo com azul' },
+      { id: 'light_paper', name: 'Papel Claro', mode: 'light', accent: '#ea580c', desc: 'Claro limpo com laranja' },
+      { id: 'light_emerald', name: 'Esmeralda Claro', mode: 'light', accent: '#059669', desc: 'Claro suave com verde' }
+    ];
+
+    const DEFAULT_TAB_ORDER = ['dashboard', 'summary', 'goals', 'limits'];
+    const TAB_LABELS = {
+      dashboard: 'Geral',
+      summary: 'Resumo do Mês',
+      goals: 'Metas Financeiras',
+      limits: 'Configurações'
+    };
+
+    const DEFAULT_DASH_SECTIONS = [
+      { id: 'sec-quick-cmd', label: 'Lançamento Rápido (Texto)', visible: true },
+      { id: 'sec-kpis', label: 'Indicadores Rápidos (KPIs)', visible: true },
+      { id: 'sec-visor', label: 'Visor Principal do Mês', visible: true },
+      { id: 'sec-templates', label: 'Atalhos (1 toque)', visible: true },
+      { id: 'sec-form', label: 'Formulário Gasto/Entrada', visible: true },
+      { id: 'sec-ledger', label: 'Lançamentos do Mês', visible: true },
+      { id: 'sec-recurring', label: 'Gastos Recorrentes', visible: true }
+    ];
+
+    const DEFAULT_SUMMARY_BLOCKS = [
+      { id: 'blk-charts-pie', label: 'Gráfico Pizza & % Categorias', visible: true },
+      { id: 'weeklyReviewSection', label: 'Revisão Semanal & Projeção', visible: true },
+      { id: 'blk-future', label: 'Faturas & Parcelas Futuras', visible: true },
+      { id: 'blk-yearly', label: 'Comparativo Mensal (12 Meses)', visible: true }
+    ];
+
+    function getDefaultCustomization() {
+      return {
+        presetId: 'dark_amber',
+        themeMode: 'dark',
+        accent: '#f97316',
+        tabOrder: [...DEFAULT_TAB_ORDER],
+        dashSections: DEFAULT_DASH_SECTIONS.map(s => ({ ...s })),
+        summaryBlocks: DEFAULT_SUMMARY_BLOCKS.map(b => ({ ...b }))
+      };
+    }
+
+    function mergeConfigList(savedArr, defArr) {
+      if (!Array.isArray(savedArr)) return defArr.map(x => ({ ...x }));
+      const ordered = [];
+      savedArr.forEach(x => {
+        if (!x || typeof x !== 'object') return;
+        const base = defArr.find(d => d.id === x.id);
+        if (base && !ordered.some(o => o.id === base.id)) {
+          ordered.push({ id: base.id, label: base.label, visible: x.visible !== false });
+        }
+      });
+      defArr.forEach(d => {
+        if (!ordered.some(o => o.id === d.id)) ordered.push({ ...d });
+      });
+      return ordered;
+    }
+
+    function loadCustomization() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_STORAGE_KEY);
+        if (!raw) return getDefaultCustomization();
+        const parsed = JSON.parse(raw);
+        const def = getDefaultCustomization();
+        const savedTabs = Array.isArray(parsed.tabOrder) ? parsed.tabOrder.filter(t => DEFAULT_TAB_ORDER.includes(t)) : [];
+        const tabOrder = [...new Set([...savedTabs, ...DEFAULT_TAB_ORDER])];
+        const themeMode = (parsed.themeMode === 'light' || parsed.themeMode === 'dark')
+          ? parsed.themeMode
+          : (localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark');
+        return {
+          presetId: typeof parsed.presetId === 'string' ? parsed.presetId : def.presetId,
+          themeMode,
+          accent: /^#[0-9a-fA-F]{6}$/.test(parsed.accent || '') ? parsed.accent : def.accent,
+          tabOrder,
+          dashSections: mergeConfigList(parsed.dashSections, DEFAULT_DASH_SECTIONS),
+          summaryBlocks: mergeConfigList(parsed.summaryBlocks, DEFAULT_SUMMARY_BLOCKS)
+        };
+      } catch {
+        return getDefaultCustomization();
+      }
+    }
+
+    let customConfig = loadCustomization();
+
+    function saveCustomization() {
+      try {
+        localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customConfig));
+      } catch {}
+    }
+
+    function refreshChartsThemeAndAccent() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+      const legendColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(226, 232, 240, 0.9)';
+
+      if (categoryChartInstance) {
+        categoryChartInstance.data.datasets.forEach(ds => {
+          ds.borderColor = isDark ? '#0f172a' : '#ffffff';
+        });
+        if (categoryChartInstance.options?.plugins?.legend?.labels) {
+          categoryChartInstance.options.plugins.legend.labels.color = legendColor;
+        }
+        categoryChartInstance.update();
+      }
+
+      if (yearlyChartInstance) {
+        if (yearlyChartInstance.data?.datasets?.[0]) {
+          yearlyChartInstance.data.datasets[0].backgroundColor = customConfig.accent;
+        }
+        if (yearlyChartInstance.options?.plugins?.legend?.labels) {
+          yearlyChartInstance.options.plugins.legend.labels.color = legendColor;
+        }
+        if (yearlyChartInstance.options?.scales?.x?.ticks) {
+          yearlyChartInstance.options.scales.x.ticks.color = tickColor;
+        }
+        if (yearlyChartInstance.options?.scales?.y) {
+          yearlyChartInstance.options.scales.y.ticks.color = tickColor;
+          yearlyChartInstance.options.scales.y.grid.color = gridColor;
+        }
+        yearlyChartInstance.update();
+      }
+    }
+
+
+    function applyAccentSync() {
+      const accent = customConfig.accent || '#f97316';
+
+      // 1. Botão Lançar Rápido
+      const quickBtn = document.querySelector('#quickCommandForm button[type="submit"]');
+      if (quickBtn) {
+        quickBtn.style.backgroundColor = accent;
+        quickBtn.style.color = '#ffffff';
+      }
+
+      // 2. Bolinha indicadora (#backupHealthDot) quando não em alerta crítico/atenção + botão Backup JSON
+      const dot = document.getElementById('backupHealthDot');
+      if (dot && !dot.className.includes('bg-rose-500') && !dot.className.includes('bg-amber-500')) {
+        dot.style.backgroundColor = accent;
+      } else if (dot) {
+        dot.style.backgroundColor = '';
+      }
+      const backupBtn = document.querySelector('#backupReminderBanner button');
+      if (backupBtn) {
+        backupBtn.style.backgroundColor = accent;
+        backupBtn.style.color = '#ffffff';
+      }
+
+      // 3. Pequenos títulos, links e destaques do Visor do Mês
+      const visorLinks = document.querySelectorAll('#sec-visor button[onclick*="switchTab(\'limits\')"], #sec-visor button[onclick*="openWalletAdjustModal()"]');
+      visorLinks.forEach(el => { el.style.color = accent; });
+
+      const availCard = document.getElementById('availableCard');
+      const availLabel = document.getElementById('availableCardLabel');
+      const availVal = document.getElementById('globalRemainingDisplay');
+      const availPct = document.getElementById('globalPercentDisplay');
+      const isOverOrWarn = availCard && (availCard.className.includes('rose-') || availCard.className.includes('amber-'));
+      if (!isOverOrWarn) {
+        if (availLabel) availLabel.style.color = accent;
+        if (availVal) availVal.style.color = accent;
+        if (availPct) availPct.style.color = accent;
+      } else {
+        if (availLabel) availLabel.style.color = '';
+        if (availVal) availVal.style.color = '';
+        if (availPct) availPct.style.color = '';
+      }
+
+      const safeDaily = document.getElementById('safeDailyDisplay');
+      if (safeDaily) {
+        const remText = document.getElementById('globalRemainingDisplay')?.textContent || '';
+        safeDaily.style.color = remText.includes('-') ? '' : accent;
+      }
+
+      // 4. Seção de Gastos: marcador/ícone do tipo Gasto e botão Confirmar Gasto
+      const expKindRadio = document.getElementById('expKindExpense');
+      const expKindSpan = expKindRadio ? expKindRadio.nextElementSibling : null;
+      if (expKindSpan) {
+        if (expKindRadio.checked) {
+          expKindSpan.style.backgroundColor = accent;
+          expKindSpan.style.color = '#ffffff';
+        } else {
+          expKindSpan.style.backgroundColor = '';
+          expKindSpan.style.color = '';
+        }
+      }
+      const saveExpBtn = document.getElementById('saveExpenseBtn');
+      const isEntryMode = !!(document.getElementById('editingExpenseId')?.value || '').startsWith('entry:') || !!document.getElementById('expKindEntry')?.checked;
+      if (saveExpBtn && !isEntryMode) {
+        saveExpBtn.style.backgroundColor = accent;
+        saveExpBtn.style.color = '#ffffff';
+      } else if (saveExpBtn) {
+        saveExpBtn.style.backgroundColor = '';
+        saveExpBtn.style.color = '';
+      }
+
+      // 5. Em Lançamentos do Mês: botão de filtro ativo em Todos / Gastos / Entradas
+      document.querySelectorAll('.ledger-filter-btn').forEach(btn => {
+        const isActive = btn.dataset.ledgerFilter === ledgerFilter;
+        btn.style.backgroundColor = isActive ? accent : '';
+        btn.style.color = isActive ? '#ffffff' : '';
+      });
+
+      // 6. Botão Gerar no mês atual
+      const applyRecBtn = document.getElementById('applyRecurringBtn');
+      if (applyRecBtn) {
+        applyRecBtn.style.backgroundColor = accent;
+        applyRecBtn.style.color = '#ffffff';
+      }
+
+      // 7. Gráfico Comparativo Mensal (12 Meses)
+      if (yearlyChartInstance && yearlyChartInstance.data?.datasets?.[0]) {
+        yearlyChartInstance.data.datasets[0].backgroundColor = accent;
+        yearlyChartInstance.update();
+      }
+
+      // 8. Botão + Criar Meta
+      const goalBtn = document.querySelector('#goalForm button[type="submit"]');
+      if (goalBtn) {
+        goalBtn.style.backgroundColor = accent;
+        goalBtn.style.color = '#ffffff';
+      }
+
+      // 9. Botão Salvar Limites
+      const limitsBtn = document.querySelector('#limitsForm button[type="submit"]');
+      if (limitsBtn) {
+        limitsBtn.style.backgroundColor = accent;
+        limitsBtn.style.color = '#ffffff';
+      }
+
+      // 10. Botão + Adicionar Categoria
+      const addCatBtn = document.querySelector('#addCategoryForm button[type="submit"]');
+      if (addCatBtn) {
+        addCatBtn.style.backgroundColor = accent;
+        addCatBtn.style.color = '#ffffff';
+      }
+
+      // 11. Demais botões de Salvar (templates, categorias editadas, carteira, depósito)
+      const saveSelectors = [
+        '#quickTemplateForm button[type="submit"]',
+        '#editCategoriesGrid button[onclick^="saveCategoryEdit"]',
+        '#walletForm button[type="submit"]',
+        '#depositForm button[type="submit"]'
+      ];
+      document.querySelectorAll(saveSelectors.join(',')).forEach(btn => {
+        btn.style.backgroundColor = accent;
+        btn.style.color = '#ffffff';
+      });
+
+      // 12. Botão + Adicionar Regra
+      const addRuleBtn = document.querySelector('#addRuleForm button[type="submit"]');
+      if (addRuleBtn) {
+        addRuleBtn.style.backgroundColor = accent;
+        addRuleBtn.style.color = '#ffffff';
+      }
+
+      // 13. Pop Ups / Toast de informação (quando não for erro)
+      const toast = document.getElementById('toast');
+      if (toast && !toast.className.includes('bg-rose-600')) {
+        toast.style.backgroundColor = accent;
+        toast.style.color = '#ffffff';
+      }
+    }
+
+    function applyCustomization(rerenderCharts = true) {
+      document.documentElement.style.setProperty('--app-accent', customConfig.accent);
+
+      const brandBadge = document.querySelector('header .bg-gradient-to-br');
+      if (brandBadge) {
+        brandBadge.style.background = `linear-gradient(135deg, ${customConfig.accent}, #0f172a)`;
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const panel = document.getElementById(`tab-${btn.dataset.tab}`);
+        const isActive = !!(panel && !panel.classList.contains('hidden'));
+        btn.classList.toggle('custom-accent-active', isActive);
+      });
+
+      document.querySelectorAll('.settings-tab-btn').forEach(btn => {
+        const panel = document.getElementById(`settings-panel-${btn.dataset.settingsTab}`);
+        const isActive = !!(panel && !panel.classList.contains('hidden'));
+        btn.classList.toggle('custom-accent-active', isActive);
+      });
+
+      const globalBar = document.getElementById('globalProgressBar');
+      if (globalBar && globalBar.className.includes('bg-orange-500')) {
+        globalBar.style.backgroundColor = customConfig.accent;
+      }
+      applyAccentSync();
+
+      const nav = document.getElementById('mainNavTabs');
+      if (nav) {
+        customConfig.tabOrder.forEach((tabId, idx) => {
+          const btn = nav.querySelector(`[data-tab="${tabId}"]`);
+          if (btn) btn.style.order = String(idx);
+        });
+      }
+
+      const dashActive = !document.getElementById('tab-dashboard')?.classList.contains('hidden');
+      if (dashActive) {
+        customConfig.dashSections.forEach((sec, idx) => {
+          const el = document.getElementById(sec.id);
+          if (el) {
+            el.style.order = String(idx);
+            el.classList.toggle('hidden', !sec.visible);
+          }
+        });
+      }
+
+      const summaryActive = !document.getElementById('tab-summary')?.classList.contains('hidden');
+      if (summaryActive) {
+        customConfig.summaryBlocks.forEach((blk, idx) => {
+          const el = document.getElementById(blk.id);
+          if (el) {
+            el.style.order = String(idx);
+            if (blk.id === 'weeklyReviewSection') {
+              if (!blk.visible) el.classList.add('hidden');
+            } else {
+              el.classList.toggle('hidden', !blk.visible);
+            }
+          }
+        });
+      }
+
+      const colorInp = document.getElementById('customAccentColor');
+      const hexSpan = document.getElementById('customAccentHex');
+      if (colorInp) colorInp.value = customConfig.accent;
+      if (hexSpan) hexSpan.textContent = customConfig.accent.toLowerCase();
+
+      renderCustomizationPanel();
+
+      if (rerenderCharts) {
+        refreshChartsThemeAndAccent();
+      }
+    }
+
+    function setThemeModeSynced(mode) {
+      const wantDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', wantDark);
+      localStorage.setItem(THEME_KEY, wantDark ? 'dark' : 'light');
+      customConfig.themeMode = wantDark ? 'dark' : 'light';
+      const matchingPreset = LAYOUT_PRESETS.find(p => p.mode === customConfig.themeMode && p.accent.toLowerCase() === customConfig.accent.toLowerCase());
+      customConfig.presetId = matchingPreset ? matchingPreset.id : 'custom';
+      syncStatusBarColor();
+      saveCustomization();
+      applyCustomization(true);
+      renderDashboard();
+      if (!document.getElementById('tab-summary').classList.contains('hidden')) renderSummaryTab();
+    }
+
+    function applyLayoutPreset(presetId) {
+      const preset = LAYOUT_PRESETS.find(p => p.id === presetId);
+      if (!preset) return;
+      customConfig.presetId = preset.id;
+      customConfig.themeMode = preset.mode;
+      customConfig.accent = preset.accent;
+      const wantDark = preset.mode === 'dark';
+      document.documentElement.classList.toggle('dark', wantDark);
+      localStorage.setItem(THEME_KEY, wantDark ? 'dark' : 'light');
+      syncStatusBarColor();
+      saveCustomization();
+      applyCustomization(true);
+      renderDashboard();
+      if (!document.getElementById('tab-summary').classList.contains('hidden')) renderSummaryTab();
+      showToast(`Layout "${preset.name}" aplicado!`);
+    }
+
+    function moveConfigItem(listKey, index, delta) {
+      const arr = customConfig[listKey];
+      if (!Array.isArray(arr)) return;
+      const target = index + delta;
+      if (index < 0 || index >= arr.length || target < 0 || target >= arr.length) return;
+      const tmp = arr[index];
+      arr[index] = arr[target];
+      arr[target] = tmp;
+      saveCustomization();
+      applyCustomization(false);
+    }
+
+    function toggleConfigVisibility(listKey, index) {
+      const arr = customConfig[listKey];
+      if (!arr || !arr[index]) return;
+      arr[index].visible = !arr[index].visible;
+      saveCustomization();
+      applyCustomization(false);
+    }
+
+    function moveTabOrder(index, delta) {
+      const arr = customConfig.tabOrder;
+      if (!Array.isArray(arr)) return;
+      const target = index + delta;
+      if (index < 0 || index >= arr.length || target < 0 || target >= arr.length) return;
+      const tmp = arr[index];
+      arr[index] = arr[target];
+      arr[target] = tmp;
+      saveCustomization();
+      applyCustomization(false);
+    }
+
+    function renderCustomizationPanel() {
+      const presetsGrid = document.getElementById('presetsGrid');
+      if (presetsGrid) {
+        presetsGrid.innerHTML = LAYOUT_PRESETS.map(p => {
+          const active = customConfig.presetId === p.id;
+          return `
+            <button type="button" data-preset-id="${escapeHTML(p.id)}"
+              class="preset-btn text-left p-3.5 rounded-2xl border transition ${active ? 'border-slate-900 dark:border-white ring-2 ring-offset-1' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60'}">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-sm font-bold">${escapeHTML(p.name)}</span>
+                <span class="w-4 h-4 rounded-full border border-black/10" style="background:${escapeHTML(p.accent)}"></span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(p.desc)}</p>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const tabsBox = document.getElementById('tabsOrderList');
+      if (tabsBox) {
+        tabsBox.innerHTML = customConfig.tabOrder.map((tabId, i) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold truncate">${i + 1}. ${escapeHTML(TAB_LABELS[tabId] || tabId)}</span>
+            <div class="flex gap-1">
+              <button type="button" data-tab-move="${i}:-1" class="tab-move-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" ${i === 0 ? 'disabled' : ''}>←</button>
+              <button type="button" data-tab-move="${i}:1" class="tab-move-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" ${i === customConfig.tabOrder.length - 1 ? 'disabled' : ''}>→</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const renderList = (containerId, listKey) => {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        const arr = customConfig[listKey];
+        box.innerHTML = arr.map((item, i) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer min-w-0">
+              <input type="checkbox" data-vis-list="${escapeHTML(listKey)}" data-vis-idx="${i}" class="cfg-vis-checkbox rounded" ${item.visible ? 'checked' : ''} />
+              <span class="truncate">${escapeHTML(item.label)}</span>
+            </label>
+            <div class="flex gap-1 shrink-0">
+              <button type="button" data-move-list="${escapeHTML(listKey)}" data-move-idx="${i}" data-move-delta="-1" class="cfg-move-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" ${i === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" data-move-list="${escapeHTML(listKey)}" data-move-idx="${i}" data-move-delta="1" class="cfg-move-btn px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" ${i === arr.length - 1 ? 'disabled' : ''}>↓</button>
+            </div>
+          </div>
+        `).join('');
+      };
+      renderList('dashboardSectionsList', 'dashSections');
+      renderList('summaryBlocksList', 'summaryBlocks');
+    }
+
     // =========================================================
     // EVENTOS
     // =========================================================
@@ -2167,9 +3218,106 @@
         if (!document.getElementById('tab-summary').classList.contains('hidden')) renderSummaryTab();
       });
 
+      // Autocategorização ao digitar descrição
+      document.getElementById('expName').addEventListener('blur', () => {
+        if (document.getElementById('editingExpenseId').value) return;
+        if (document.getElementById('expKindEntry').checked) return;
+        const name = document.getElementById('expName').value.trim();
+        if (!name) return;
+        const predicted = predictCategory(name);
+        if (predicted) document.getElementById('expCategory').value = predicted;
+      });
+
+      // Parcelas (Crédito)
+      document.getElementById('expType').addEventListener('change', syncInstallmentsUI);
+      document.getElementById('expInstallments').addEventListener('input', updateInstallmentsPreview);
+      document.getElementById('expValue').addEventListener('input', updateInstallmentsPreview);
+
+      // Lançamento rápido por comando natural
+      const qcInput = document.getElementById('quickCommandInput');
+      const qcPreview = document.getElementById('quickCommandPreview');
+      qcInput.addEventListener('input', () => {
+        const parsed = parseQuickCommand(qcInput.value);
+        if (!parsed) {
+          qcPreview.innerHTML = 'Dica: digite <strong>valor + descrição</strong> e opcionalmente <em>pix, crédito, débito, dinheiro, vale, transferência</em> ou <em>3x</em>. Use <strong>+</strong> para entrada.';
+          return;
+        }
+        if (parsed.isEntry) {
+          qcPreview.innerHTML = `Prévia: <strong>Entrada</strong> • ${escapeHTML(parsed.name)} • <strong>+${formatBRL(parsed.value)}</strong>`;
+        } else {
+          const catName = state.categories.find(c => c.id === parsed.categoryId)?.name || 'Outros';
+          const parcTxt = parsed.installments > 1 ? ` (${parsed.installments}x de ${formatBRL(parsed.value / parsed.installments)})` : '';
+          qcPreview.innerHTML = `Prévia: <strong>Gasto</strong> • ${escapeHTML(parsed.name)} • ${escapeHTML(parsed.type)}${parcTxt} • <em>${escapeHTML(catName)}</em> • <strong>-${formatBRL(parsed.value)}</strong>`;
+        }
+      });
+      document.getElementById('quickCommandForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const parsed = parseQuickCommand(qcInput.value);
+        if (!parsed) {
+          showToast('Não entendi o comando. Ex: "45 almoço pix"', true);
+          return;
+        }
+        const today = getTodayISO();
+        if (parsed.isEntry) {
+          state.entries.push({ id: 'ent_' + Date.now(), name: parsed.name, value: parsed.value, date: today });
+          state.walletBalance = Number(state.walletBalance || 0) + parsed.value;
+          showToast(`Entrada "${parsed.name}" (${formatBRL(parsed.value)}) lançada!`);
+        } else if (parsed.type === 'Crédito' && parsed.installments > 1) {
+          const partVal = Math.round((parsed.value / parsed.installments) * 100) / 100;
+          for (let i = 0; i < parsed.installments; i++) {
+            state.expenses.push({
+              id: 'exp_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+              name: `${parsed.name} (${i + 1}/${parsed.installments})`,
+              value: partVal,
+              type: 'Crédito',
+              categoryId: parsed.categoryId,
+              date: addMonthsToDateISO(today, i)
+            });
+          }
+          state.walletBalance = Number(state.walletBalance || 0) - partVal;
+          maybeLearnRule(parsed.name, parsed.categoryId);
+          showToast(`${parsed.name} lançado em ${parsed.installments}x de ${formatBRL(partVal)}!`);
+        } else {
+          state.expenses.push({
+            id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            name: parsed.name,
+            value: parsed.value,
+            type: parsed.type,
+            categoryId: parsed.categoryId,
+            date: today
+          });
+          state.walletBalance = Number(state.walletBalance || 0) - parsed.value;
+          maybeLearnRule(parsed.name, parsed.categoryId);
+          showToast(`Gasto "${parsed.name}" (${formatBRL(parsed.value)}) lançado!`);
+        }
+        qcInput.value = '';
+        qcPreview.innerHTML = 'Dica: digite <strong>valor + descrição</strong> e opcionalmente <em>pix, crédito, débito, dinheiro, vale, transferência</em> ou <em>3x</em>. Use <strong>+</strong> para entrada.';
+        saveState();
+        renderDashboard();
+      });
+
+      // Regras de autocategorização (Configurações)
+      document.getElementById('autoLearnRulesCheck').addEventListener('change', (e) => {
+        state.autoLearnRules = !!e.target.checked;
+        saveState();
+        showToast(state.autoLearnRules ? 'Aprendizado automático ativado!' : 'Aprendizado automático pausado.');
+      });
+      document.getElementById('addRuleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const kw = document.getElementById('newRuleKeyword').value.trim();
+        const catId = document.getElementById('newRuleCategory').value;
+        if (!kw) return;
+        state.categoryRules = state.categoryRules || [];
+        state.categoryRules.push({ id: 'rule_' + Date.now(), keyword: kw, categoryId: catId, auto: false });
+        saveState();
+        document.getElementById('newRuleKeyword').value = '';
+        renderRulesTab();
+        showToast(`Regra "${kw}" adicionada!`);
+      });
+
       // Adicionar / Editar Gasto ou Entrada
-      document.getElementById('expKindExpense').addEventListener('change', syncMovementKindUI);
-      document.getElementById('expKindEntry').addEventListener('change', syncMovementKindUI);
+      document.getElementById('expKindExpense').addEventListener('change', () => { syncMovementKindUI(); syncInstallmentsUI(); });
+      document.getElementById('expKindEntry').addEventListener('change', () => { syncMovementKindUI(); syncInstallmentsUI(); });
       syncMovementKindUI();
 
       document.getElementById('expenseForm').addEventListener('submit', (e) => {
@@ -2210,19 +3358,40 @@
           }
           showToast('Gasto atualizado!');
         } else {
-          state.expenses.push({
-            id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name, value, type, categoryId, date
-          });
-          state.walletBalance = Number(state.walletBalance || 0) - value;
-          if (document.getElementById('expRecurring').checked) {
-            const day = Math.min(Number(date.split('-')[2] || 1), 28);
-            state.recurringExpenses.push({
-              id: 'rec_' + Date.now(),
-              name, value, type, categoryId, day
+          const installments = (type === 'Crédito')
+            ? Math.max(1, Math.min(24, parseInt(document.getElementById('expInstallments')?.value || '1', 10) || 1))
+            : 1;
+          if (installments > 1) {
+            const partVal = Math.round((value / installments) * 100) / 100;
+            for (let i = 0; i < installments; i++) {
+              state.expenses.push({
+                id: 'exp_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                name: `${name} (${i + 1}/${installments})`,
+                value: partVal,
+                type,
+                categoryId,
+                date: addMonthsToDateISO(date, i)
+              });
+            }
+            state.walletBalance = Number(state.walletBalance || 0) - partVal;
+            maybeLearnRule(name, categoryId);
+            showToast(`Compra parcelada em ${installments}x de ${formatBRL(partVal)}!`);
+          } else {
+            state.expenses.push({
+              id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name, value, type, categoryId, date
             });
+            state.walletBalance = Number(state.walletBalance || 0) - value;
+            maybeLearnRule(name, categoryId);
+            if (document.getElementById('expRecurring').checked) {
+              const day = Math.min(Number(date.split('-')[2] || 1), 28);
+              state.recurringExpenses.push({
+                id: 'rec_' + Date.now(),
+                name, value, type, categoryId, day
+              });
+            }
+            showToast('Gasto adicionado!');
           }
-          showToast('Gasto adicionado!');
         }
 
         // Navega automaticamente para o mês do lançamento salvo
@@ -2434,8 +3603,50 @@
         renderYearlyComparisonChart();
       });
 
+      // Personalização (delegação de eventos)
+      const persPanel = document.getElementById('settings-panel-personalizacao');
+      persPanel?.addEventListener('click', (e) => {
+        const presetBtn = e.target.closest('.preset-btn');
+        if (presetBtn) {
+          applyLayoutPreset(presetBtn.dataset.presetId);
+          return;
+        }
+        const tabMoveBtn = e.target.closest('.tab-move-btn');
+        if (tabMoveBtn && !tabMoveBtn.disabled) {
+          const [idxStr, deltaStr] = (tabMoveBtn.dataset.tabMove || '').split(':');
+          moveTabOrder(Number(idxStr), Number(deltaStr));
+          return;
+        }
+        const moveBtn = e.target.closest('.cfg-move-btn');
+        if (moveBtn && !moveBtn.disabled) {
+          moveConfigItem(moveBtn.dataset.moveList, Number(moveBtn.dataset.moveIdx), Number(moveBtn.dataset.moveDelta));
+        }
+      });
+      persPanel?.addEventListener('change', (e) => {
+        const chk = e.target.closest('.cfg-vis-checkbox');
+        if (chk) {
+          toggleConfigVisibility(chk.dataset.visList, Number(chk.dataset.visIdx));
+        }
+      });
+      document.getElementById('customAccentColor')?.addEventListener('input', (e) => {
+        customConfig.accent = e.target.value;
+        customConfig.presetId = 'custom';
+        saveCustomization();
+        applyCustomization(true);
+      });
+      document.getElementById('presetLightBtn')?.addEventListener('click', () => setThemeModeSynced('light'));
+      document.getElementById('presetDarkBtn')?.addEventListener('click', () => setThemeModeSynced('dark'));
+      document.getElementById('resetCustomizationBtn')?.addEventListener('click', () => {
+        customConfig = getDefaultCustomization();
+        saveCustomization();
+        applyLayoutPreset('dark_amber');
+      });
+      applyCustomization(false);
+
       // Renderização inicial
       renderDashboard();
+      checkWeeklyReviewBanner();
+      syncInstallmentsUI();
     });
   </script>
 
