@@ -4,8 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Extrato Financeiro</title>
-  <meta id="metaThemeColorLight" name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-  <meta id="metaThemeColorDark" name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+  <meta id="metaThemeColor" name="theme-color" content="#020617" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1083,10 +1082,8 @@
     function syncStatusBarColor() {
       const isDark = document.documentElement.classList.contains('dark');
       const color = isDark ? '#020617' : '#ffffff';
-      const lightMeta = document.getElementById('metaThemeColorLight');
-      const darkMeta = document.getElementById('metaThemeColorDark');
-      if (lightMeta) lightMeta.setAttribute('content', color);
-      if (darkMeta) darkMeta.setAttribute('content', color);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', color);
     }
 
     function initTheme() {
